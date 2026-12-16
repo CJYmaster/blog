@@ -981,7 +981,9 @@ a {
   color: #3a4636;
   font-size: 0.875rem;
   line-height: 1.7;
-  white-space: pre;
+  /* 长行自动折行，不用横向拖动；代码里的缩进仍然保留 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .copy-btn {
