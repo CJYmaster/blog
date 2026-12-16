@@ -46,17 +46,35 @@ async function loadSite() {
 /* 工具                                                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 递归列出目录下所有 .md 文件（含子目录）。
+ *
+ * 子文件夹只是本地的整理方式，URL 仍然按文件名生成，不受目录层级影响。
+ * 以 . 或 _ 开头的目录和文件会被跳过（如 .obsidian、_drafts 草稿区）。
+ */
 async function listMarkdown(dir) {
-  let entries = [];
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return [];
+  const files = [];
+
+  async function walk(current) {
+    let entries = [];
+    try {
+      entries = await readdir(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue;
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (entry.isFile() && entry.name.endsWith('.md')) {
+        files.push(full);
+      }
+    }
   }
-  return entries
-    .filter((e) => e.isFile() && e.name.endsWith('.md') && !e.name.startsWith('_') && !e.name.startsWith('.'))
-    .map((e) => path.join(dir, e.name))
-    .sort();
+
+  await walk(dir);
+  return files.sort();
 }
 
 async function writeOut(relative, contents) {
@@ -222,6 +240,8 @@ async function loadPosts() {
 
   for (const file of files) {
     const base = path.basename(file, '.md');
+    // 相对 posts/ 的路径（去掉 .md），只用于提示信息里区分同名文件
+    const rel = path.relative(POSTS_DIR, file).split(path.sep).join('/').replace(/\.md$/, '');
     const raw = await readFile(file, 'utf8');
     const { data, body } = parseFrontMatter(raw);
 
@@ -229,8 +249,8 @@ async function loadPosts() {
     const date = normalizeDate(data.date, dateFromName);
 
     if (data.draft === true && !includeDrafts) continue;
-    if (!data.title) warnings.push(`${base}.md 缺少 title，已用文件名代替`);
-    if (!data.date && !dateFromName) warnings.push(`${base}.md 缺少 date，已用今天代替`);
+    if (!data.title) warnings.push(`${rel}.md 缺少 title，已用文件名代替`);
+    if (!data.date && !dateFromName) warnings.push(`${rel}.md 缺少 date，已用今天代替`);
 
     const title = data.title ? String(data.title) : base;
     // 文件名里的日期前缀不进 URL，保持短链接
@@ -249,7 +269,7 @@ async function loadPosts() {
     const subName = rawSub ? String(rawSub).trim() : '';
 
     posts.push({
-      file: base,
+      file: rel,
       slug,
       title,
       date,

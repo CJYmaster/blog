@@ -33,6 +33,8 @@ npm run dev      # = node serve.mjs --watch
 posts/2026-09-20-my-new-post.md
 ```
 
+也可以放进子文件夹整理，比如 `posts/ctf/2026-09-20-my-new-post.md`。**子文件夹只是本地的整理方式**：文章仍然生成到 `posts/my-new-post.html`，URL 不包含目录名，已有链接不受影响。以 `.` 或 `_` 开头的目录和文件（如 `.obsidian`、`_drafts`）会被跳过。
+
 文件内容：
 
 ```markdown
